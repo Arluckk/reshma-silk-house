@@ -1,0 +1,155 @@
+<link rel="stylesheet" href="style.css">
+<canvas id="silk" aria-hidden="true"></canvas>
+
+<div class="page">
+  <header>
+    <div class="wrap">
+      <a class="mark" href="#top" aria-label="Reshma Silk House, home"><b>Reshma</b><span>Silk House</span></a>
+      <nav aria-label="Main">
+        <a href="#collection">Collection</a>
+        <a href="#silk-guide">The silk</a>
+        <a href="#atelier">Atelier</a>
+        <a href="#collection" aria-live="polite">Bag <span id="bagCount">0</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="hero">
+      <div class="wrap">
+        <p class="eyebrow">Winter 2026 edit &middot; Mulberry silk</p>
+        <h1>Cloth that moves <em>when you do.</em></h1>
+        <p class="lede">Slip dresses, shirts, robes and scarves cut from long-strand mulberry silk, woven at 12 to 22 momme and finished by hand.</p>
+        <div class="cta">
+          <a class="btn solid" href="#collection">Shop the edit</a>
+          <a class="btn" href="#silk-guide">Choose your weight</a>
+        </div>
+        <div class="hint"><i></i><span id="hintText">Move your cursor across the silk</span></div>
+      </div>
+    </div>
+
+    <section id="collection">
+      <div class="wrap">
+        <h2>The winter <em>edit</em></h2>
+        <p class="section-lede">Six pieces, each named for the weave it is cut from. Every garment is sewn with French seams so nothing scratches the skin.</p>
+        <div class="grid" id="grid"></div>
+      </div>
+    </section>
+
+    <section id="silk-guide">
+      <div class="wrap two">
+        <div>
+          <h2>Weight is <em>momme</em></h2>
+          <p class="section-lede" style="margin-bottom:0">Momme is how silk is weighed. A higher number means more silk per square metre: denser, heavier on the body, and longer wearing. The right weight depends on what the garment has to do.</p>
+        </div>
+        <div class="panel scroll">
+          <table>
+            <thead><tr><th>Momme</th><th>Feel</th><th>We use it for</th></tr></thead>
+            <tbody>
+              <tr><td>12</td><td>Light, airy, a little crisp</td><td>Shirts, scarves</td></tr>
+              <tr><td>16</td><td>Soft drape, fully opaque</td><td>Blouses, wraps</td></tr>
+              <tr><td>19</td><td>Fluid with real body</td><td>Slip dresses, robes</td></tr>
+              <tr><td>22</td><td>Dense, heavy hang</td><td>Trousers, jackets</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="atelier">
+      <div class="wrap two">
+        <div>
+          <h2>Looking after <em>silk</em></h2>
+          <ul class="care">
+            <li>Hand wash cold with a pH-neutral soap, for no more than five minutes.</li>
+            <li>Rinse in cool water with a splash of white vinegar to keep the sheen.</li>
+            <li>Roll in a towel, never wring, and dry flat in the shade.</li>
+            <li>Steam or iron on the reverse side at the lowest setting.</li>
+          </ul>
+        </div>
+        <div>
+          <h2>Visit the <em>atelier</em></h2>
+          <p class="section-lede" style="margin-bottom:20px">Fittings, swatch cards and made-to-measure orders are arranged by email.</p>
+          <div class="contact-line">
+            <code id="mail">hello@reshma.example</code>
+            <button class="btn" id="copyMail" type="button">Copy address</button>
+          </div>
+          <p id="copyNote" role="status"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>&copy; 2026 Reshma Silk House</span>
+      <span>Sample brand, products and prices for demonstration.</span>
+    </div>
+  </footer>
+</div>
+
+<script id="vs" type="x-shader/x-vertex">
+attribute vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
+</script>
+<script id="fs" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uAmbient;
+uniform vec2 uMouse;
+uniform float uSpeed;
+uniform vec3 uTrail[16];
+
+float height(vec2 p) {
+  float t = uAmbient;
+  vec2 q = p + 0.22 * vec2(sin(p.y * 1.6 + t * 0.9), cos(p.x * 1.3 - t * 0.7));
+  float h = sin(q.x * 2.1 + q.y * 1.2 + t * 0.8);
+  h += 0.55 * sin(q.x * 4.3 - q.y * 2.6 - t * 1.1 + h * 1.5);
+  h += 0.28 * sin(dot(q, vec2(8.1, 5.7)) + h * 2.2 + t * 0.6);
+
+  vec2 d = p - uMouse;
+  float r2 = dot(d, d);
+  h += (0.9 + uSpeed * 2.4) * exp(-r2 * 5.0);
+
+  for (int i = 0; i < 16; i++) {
+    vec3 tr = uTrail[i];
+    float age = uTime - tr.z;
+    if (age > 0.0 && age < 3.5) {
+      float x = length(p - tr.xy) - age * 0.55;
+      h += 0.55 * sin(x * 16.0) * exp(-x * x * 18.0) * exp(-age * 0.9);
+    }
+  }
+  return h;
+}
+
+void main() {
+  vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y * 2.0;
+  float e = 0.012;
+  float h = height(p);
+  float hx = height(p + vec2(e, 0.0));
+  float hy = height(p + vec2(0.0, e));
+  vec3 n = normalize(vec3(-(hx - h) / e * 0.09, -(hy - h) / e * 0.09, 1.0));
+
+  vec3 L = normalize(vec3(-0.35, 0.55, 0.75));
+  vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+  float diff = clamp(dot(n, L), 0.0, 1.0);
+  float spec = pow(clamp(dot(n, H), 0.0, 1.0), 60.0);
+  float sheen = pow(1.0 - clamp(n.z, 0.0, 1.0), 1.4);
+
+  vec3 deep = vec3(0.016, 0.075, 0.09);
+  vec3 mid = vec3(0.04, 0.29, 0.31);
+  vec3 hi = vec3(0.94, 0.73, 0.54);
+
+  vec3 col = mix(deep, mid, smoothstep(0.1, 0.95, diff));
+  col += hi * spec * 0.5;
+  col += hi * sheen * 0.22;
+  col = mix(col, col * vec3(1.08, 0.92, 1.22), 0.25 * (0.5 + 0.5 * sin(h * 1.7)));
+
+  vec2 c = (gl_FragCoord.xy / uRes - 0.5) * vec2(uRes.x / uRes.y, 1.0);
+  float v = smoothstep(1.25, 0.2, length(c));
+  col *= mix(0.5, 1.0, v);
+  gl_FragColor = vec4(col, 1.0);
+}
+</script>
+<script src="script.js"></script>
